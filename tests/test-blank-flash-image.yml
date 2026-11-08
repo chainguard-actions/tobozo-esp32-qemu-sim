@@ -1,0 +1,78 @@
+name: Test run blank merged flash image in QEmu
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # The action's "Build QEmu" step calls "sudo apt-get install <pkgs>" with
+      # no -y and then runs QEmu's ./configure. Make that work in the act
+      # container: tell apt to assume yes everywhere, add a sudo shim if sudo
+      # is missing (act often runs as root without sudo), and install what
+      # QEmu's configure needs (including python3-tomli, which python < 3.11
+      # needs for QEmu's mkvenv).
+      - name: Harden the container for the QEmu build
+        run: |
+          SUDO=""
+          if [ "$(id -u)" != "0" ]; then SUDO="sudo"; fi
+          echo 'APT::Get::Assume-Yes "true";' | $SUDO tee /etc/apt/apt.conf.d/90assume-yes
+          echo 'Dpkg::Options { "--force-confdef"; "--force-confold"; }' | $SUDO tee /etc/apt/apt.conf.d/91confdef
+          if ! command -v sudo >/dev/null 2>&1; then
+            mkdir -p "$HOME/.local/shim-bin"
+            printf '#!/bin/sh\nexec "$@"\n' > "$HOME/.local/shim-bin/sudo"
+            chmod +x "$HOME/.local/shim-bin/sudo"
+            echo "$HOME/.local/shim-bin" >> "$GITHUB_PATH"
+            echo "installed sudo shim"
+          fi
+          echo "DEBIAN_FRONTEND=noninteractive" >> "$GITHUB_ENV"
+          export DEBIAN_FRONTEND=noninteractive
+          $SUDO apt-get update
+          $SUDO apt-get install --no-install-recommends \
+            ninja-build cmake libglib2.0-dev libcrypt-dev libgcrypt20-dev libslirp-dev \
+            build-essential pkg-config python3 python3-venv python3-pip git \
+            flex bison libpixman-1-dev zlib1g-dev psmisc wget ca-certificates
+          $SUDO apt-get install --no-install-recommends python3-tomli || true
+          python3 --version
+      - name: Prepare a blank 4MB flash image
+        run: |
+          rm -f ./logs.txt
+          mkdir -p qemu-test-input
+          head -c 4194304 /dev/zero > qemu-test-input/blank-flash.bin
+          ls -l qemu-test-input/blank-flash.bin
+      - id: action
+        uses: .
+        # The final artifact upload may not be available under act; the
+        # assertions below strictly verify the QEmu run itself.
+        continue-on-error: true
+        with:
+          chip: esp32
+          flash-image: qemu-test-input/blank-flash.bin
+          qemu-timeout: "15"
+          debug: "true"
+      - name: Assert QEmu was built and produced logs
+        env:
+          OUTCOME: ${{ steps.action.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          if [ ! -x ./qemu-git/build/qemu-system-xtensa ]; then
+            echo "FAIL: qemu-system-xtensa binary was not built"
+            echo "---- diagnostics ----"
+            ls -la ./qemu-git 2>/dev/null | head -n 30 || echo "no qemu-git dir"
+            ls -la ./qemu-git/build 2>/dev/null | head -n 30 || echo "no qemu-git/build dir"
+            tail -n 60 ./qemu-git/build/config.log 2>/dev/null || true
+            tail -n 60 ./qemu-git/build/meson-logs/meson-log.txt 2>/dev/null || true
+            exit 1
+          fi
+          if [ ! -f ./logs.txt ]; then
+            echo "FAIL: logs.txt was not created by the QEmu run"
+            exit 1
+          fi
+          echo "---- logs.txt ----"
+          cat ./logs.txt
+          echo "------------------"
+          if [ ! -s ./logs.txt ]; then
+            echo "FAIL: logs.txt is empty, QEmu produced no output"
+            exit 1
+          fi
+          echo "PASS: QEmu ran the flash image and logged output"
