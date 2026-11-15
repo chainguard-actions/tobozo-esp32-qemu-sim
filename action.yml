@@ -100,7 +100,7 @@ runs:
 
     # QEmu takes ~4mn to build, check if a previous build has been cached
     - name: Cache QEmu build
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      uses: chainguard-actions/actions-cache@46c2783c2418d3de33490be27a0d86c6268bc4fd # v6
       id: cache-qemu
       with:
         path: './qemu-git'
@@ -111,7 +111,7 @@ runs:
     # If no cached build exists, checkout qemu-xtensa
     - name: Checkout qemu-xtensa with flash size fix
       if: steps.cache-qemu.outputs.cache-hit != 'true'
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7
       with:
         repository: espressif/qemu
         ref: 'esp-develop'
@@ -131,13 +131,13 @@ runs:
 
     # Pull python 3.11 for esptool
     - name: Setup Python 3.11
-      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      uses: chainguard-actions/actions-setup-python@54626a9f20a67b48c7f84a1362272e3a2e22000c # v7
       with:
         python-version: '3.11'
 
     # Cache pip as we'll need pyserial to use esptool without python error
     - name: Cache pip
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      uses: chainguard-actions/actions-cache@46c2783c2418d3de33490be27a0d86c6268bc4fd # v6
       with:
         path: ~/.cache/pip
         key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
@@ -152,7 +152,7 @@ runs:
         pip install --upgrade pyserial pytest-embedded intelhex rich-click esp-pylib
 
     - name: Checkout esptool.py
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7
       with:
         repository: espressif/esptool
         path: './esptool'
@@ -183,7 +183,7 @@ runs:
 
     # Store the output logs as an artifact
     - name: Upload logs as artifact
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      uses: chainguard-actions/actions-upload-artifact@c91615377dcc230c6b156542d25044f9b8d80dd8 # v7
       with:
         name: Qemu-Logs-${{ inputs.chip }}
         overwrite: true
