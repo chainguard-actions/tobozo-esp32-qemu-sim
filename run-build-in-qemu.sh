@@ -145,7 +145,7 @@ else
   _debug "Flash Size:   $ENV_FLASH_SIZE"
   _debug "Build Folder: $ENV_BUILD_FOLDER"
   _debug "Partitions csv file: $ENV_BUILD_FOLDER/$ENV_PARTITIONS_CSV"
-  _debug "`cat $ENV_BUILD_FOLDER/$ENV_PARTITIONS_CSV`"
+  _debug "$(cat "$ENV_BUILD_FOLDER/$ENV_PARTITIONS_CSV")"
   _debug "$ESPTOOL --chip $ENV_CHIP merge-bin --pad-to-size ${ENV_FLASH_SIZE}MB -o $QEMU_FLASH_IMAGE $ENV_BOOTLOADER_ADDR $ENV_BUILD_FOLDER/$ENV_BOOTLOADER_BIN $ENV_PARTITIONS_ADDR $ENV_BUILD_FOLDER/$ENV_PARTITIONS_BIN $OTADATA_ADDR $ENV_BUILD_FOLDER/$ENV_OTADATA_BIN $FIRMWARE_ADDR $ENV_BUILD_FOLDER/$ENV_FIRMWARE_BIN $SPIFFS_ADDR $ENV_BUILD_FOLDER/$ENV_SPIFFS_BIN"
 
   "$ESPTOOL" --chip "$ENV_CHIP" merge-bin --fill-flash-size "${ENV_FLASH_SIZE}MB" -o "$QEMU_FLASH_IMAGE" \
@@ -203,7 +203,7 @@ if [[ "$ENV_TIMEOUT_INT_RE" != "" ]]; then
 
   while ((timeout > 0)); do
     sleep "$interval"
-    grep_result=`tail ${log_file} | grep "${ENV_TIMEOUT_INT_RE}"`
+    grep_result=$(tail "${log_file}" | grep -e "${ENV_TIMEOUT_INT_RE}")
     if [[ "$grep_result" =~ $ENV_TIMEOUT_INT_RE ]]; then
       _debug "[INFO] Got interrupt signal from esp32 $timeout seconds before timeout";
       break
@@ -219,4 +219,4 @@ else
 
 fi
 
-killall `basename $QEMU_BIN` || true
+killall "$(basename "$QEMU_BIN")" || true
