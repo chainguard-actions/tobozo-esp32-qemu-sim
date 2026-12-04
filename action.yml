@@ -114,7 +114,7 @@ runs:
       uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7
       with:
         repository: espressif/qemu
-        ref: 'esp-develop'
+        ref: '093b0c343e5457f16ead57d89cf2a75361cf3acf' # esp-develop
         path: './qemu-git'
 
 
@@ -155,6 +155,7 @@ runs:
       uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7
       with:
         repository: espressif/esptool
+        ref: '33cccdae252ec39a5c76245ed7a7f25aabaf16c3' # master
         path: './esptool'
 
     - name: Run Build in QEmu
